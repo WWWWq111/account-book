@@ -4,7 +4,7 @@
   "urls": [
     "https://github.com/WWWWq111/account-book/releases/download/v1.0.0/account-book-v1.0.0.apk"
   ],
-  "sha256": "4621f1abeb075388cecb0bd6280bc499894cf6b37926b2194b29d952584223b9",
+  "sha256": "37d0afa467d8f26a3196f673cd357c86e594ede3749f402a9e13cdb990191324",
   "size": 2272935,
   "changelog": "从本版起，应用内更新改由 GitHub Releases 提供，版本号重新从 1.0.0 开始。已安装的旧版可直接升级，账目数据与原有功能保持不变。",
   "force": false
