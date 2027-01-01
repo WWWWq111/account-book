@@ -444,7 +444,9 @@ def run_release(version: str, notes: str, dry_run: bool) -> int:
             return 0
         assert github_token is not None and gitee_token is not None
         git("add", "--", "app/build.gradle.kts", "README.md", "update/version.json", "update/history.json")
-        git("commit", "-m", f"chore：发布 {tag}")
+        # 首版可能已经在源码与元数据中准备好；重复构建哈希一致时无需制造空提交。
+        if git("diff", "--cached", "--quiet", check=False).returncode != 0:
+            git("commit", "-m", f"chore：发布 {tag}")
         git("tag", tag)
         git("push", "origin", f"refs/tags/{tag}")
         tag_pushed = True
