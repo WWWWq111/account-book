@@ -112,8 +112,10 @@ def sync_gitee(version_data: Dict[str, Any], history_data: Dict[str, Any], token
     for field in ("versionCode", "versionName", "urls", "sha256", "size", "changelog"):
         if field not in version_data:
             raise ReleaseError(f"本地 version.json 缺少字段：{field}")
-    if version_data["versionCode"] <= max(e["versionCode"] for e in history_data["history"]):
-        raise ReleaseError("本地 version.json 的 versionCode 必须大于 history 中的最大版本号")
+    latest = max(history_data["history"], key=lambda entry: entry["versionCode"], default=None)
+    if latest is None or (version_data["versionCode"], version_data["versionName"]) != (
+            latest["versionCode"], latest["versionName"]):
+        raise ReleaseError("本地 version.json 必须与 history 中 versionCode 最大的版本一致")
 
     history_sha, remote_history = read_remote_text("update/history.json")
     version_sha, remote_version = read_remote_text("update/version.json")
