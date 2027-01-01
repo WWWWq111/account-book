@@ -10,6 +10,7 @@ import base64
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -90,8 +91,16 @@ def put_remote_file(token: str, path: str, sha: str, text: str, message: str) ->
         "message": message,
         "branch": GITEE_BRANCH,
     }, timeout=180)
-    if not isinstance(payload, dict) or not isinstance(payload.get("sha"), str):
-        raise ReleaseError(f"Gitee 更新 {path} 未返回新的文件 sha，请登录 Gitee 核对远端状态")
+    if isinstance(payload, dict) and isinstance(payload.get("sha"), str):
+        return
+    # 实测 PUT 已落库时也可能不返回 sha；回读内容一致即可确认成功。
+    for attempt in range(3):
+        _, saved_text = get_remote_file(path)
+        if saved_text == text:
+            return
+        if attempt < 2:
+            time.sleep(2)
+    raise ReleaseError(f"Gitee 更新 {path} 后无法从远端确认新内容，请登录 Gitee 核对远端状态")
 
 
 def read_remote_text(path: str) -> Tuple[str, Dict[str, Any]]:
