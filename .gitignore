@@ -33,6 +33,7 @@ app/build/
 
 # 本地机密配置（发布脚本令牌），不入库
 .gitee_token
+.github_token
 # 发布签名密钥与凭据（专用 release 密钥，不入库）
 keystore.properties
 release.keystore

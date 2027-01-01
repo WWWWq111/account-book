@@ -18,7 +18,7 @@
 | 设置 | DataStore Preferences |
 | 图表 | Compose Canvas 自绘 |
 | 备份 | JSON 导出与导入（完整数据备份：账户 / 分类 / 记录 / 目标 / 标签），导入结果弹窗展示明细，重复数据保留本地；旧版备份里已下线的分期 / 出账快照数据会被忽略并计数告知；未识别格式明确提示 |
-| 更新 | 应用内版本检查与整包下载（Gitee Releases 分发，启动每日静默检查 + 设置页手动检查） |
+| 更新 | 应用内版本检查与整包下载（GitHub Releases 分发，启动每日静默检查 + 设置页手动检查） |
 
 ## 工程结构
 
@@ -67,7 +67,7 @@ app/src/main/java/com/example/accountbook/
 
 ## 版本信息
 
-- 当前版本：v6.2.1（versionCode 61）
+- 当前版本：v1.0.0（versionCode 62）
 - 数据库版本：26（schema 已导出至 `app/schemas`）
 - Gradle Wrapper：8.9
 - AGP：8.7.3，Kotlin：2.0.21，KSP：2.0.21-1.0.27

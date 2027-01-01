@@ -32,7 +32,7 @@
 
    APK 输出位置：`app/build/outputs/apk/debug/app-debug.apk`。
 
-发布构建需要自行提供 release 签名配置（`keystore.properties` 与 keystore）。这些文件已被 `.gitignore` 忽略，请勿提交。
+发布构建需要自行提供 release 签名配置（`keystore.properties` 与 keystore）。这些文件已被 `.gitignore` 忽略，请勿提交。缺少配置时 `assembleRelease` 会直接失败，不会回退到 debug 签名；开发用的 `assembleDebug` 不受影响。
 
 ## 项目约定
 
@@ -42,10 +42,32 @@
 - 提交信息格式为 `<type>：<摘要>`（全角冒号）。`type` 为 feat/fix/refactor/docs/chore/test，摘要不超过 30 字且句末不加标点。
 - 当前仓库未包含 JVM 单元测试套件。改动请至少通过 `assembleDebug` 构建，并在设备或模拟器上手动验证受影响流程。
 - 不要提交 `local.properties`、keystore、`keystore.properties`、API Key，或带真实账目数据的截图与日志。
-- 应用内更新通道当前指向 Gitee Release；GitHub 用于源码托管与问题跟踪。
+- GitHub 是源码托管、Issue 与版本发布的主渠道；应用内更新读取本仓库 `main` 分支的 `update/version.json` 与 `update/history.json`，并从 GitHub Release 下载 APK。
 
 ## 提交 Pull Request
 
 - 一个 PR 聚焦一个问题，说明改动内容、验证方式与已知限制。
 - UI 改动请附截图或录屏；涉及数据迁移、备份或金额计算时请写明验证过的场景。
 - 发现安全问题时请按 [SECURITY.md](SECURITY.md) 私下报告，不要公开披露。
+
+## 发布流程（维护者）
+
+正式版只在维护者本地构建与发布，`.github/workflows/android.yml` 的 Android CI 只验证 `assembleDebug`，不会上传正式 APK。
+
+1. 确保当前位于 `main`、工作区干净，且本地提交与 GitHub `origin/main` 一致。
+2. 先预演（会实际执行带正式签名的 release 构建，校验 APK 证书指纹与 SHA-256；不调用 GitHub/Gitee 写接口、不提交、不推送）：
+
+   ```bash
+   ./scripts/release.sh 1.0.1 "面向用户的更新说明" --dry-run
+   ```
+
+   Windows PowerShell 可直接运行 `python scripts\release.py 1.0.1 "面向用户的更新说明" --dry-run`。
+3. 去掉 `--dry-run` 正式执行。脚本会递增 Android `versionCode`（永不回退或复用）、同步 `README.md` 当前版本、构建并校验正式签名的 APK、更新 `update/version.json` 与 `update/history.json`、创建带说明和 APK 附件的 GitHub Release、推送 `main` 与标签，最后把兼容更新元数据同步到 Gitee `master`。
+4. 首个 GitHub 版本从展示版本 `1.0.0` 重新开始，但 `versionCode` 接着既有正式版递增为 `62`，确保已安装旧版的用户能正常收到升级。以后每个新版本号由脚本按 `max(已有 versionCode) + 1` 计算。
+
+所需凭据（都不入库）：
+
+- Git 推送 GitHub `main` 与标签的凭据（本机 Git 凭据管理器或 SSH key）。
+- GitHub API 令牌：环境变量 `GH_TOKEN` / `GITHUB_TOKEN`，或仓库根目录的 `.github_token`，需有仓库 Contents 写权限（创建 Release 与上传附件）。
+- Gitee 令牌：环境变量 `GITEE_TOKEN` 或 `.gitee_token`，用于把新版本更新元数据同步到 Gitee `master`，让仍检查 Gitee 的旧客户端也能升级到指向 GitHub 的 APK。该步骤只写 Gitee 的 `update/history.json` 与 `update/version.json`，不改源码。
+- 若 GitHub 已公开而后续步骤中断，按脚本提示运行 `git push origin refs/heads/main` 和 `python scripts/sync_gitee.py` 补齐；单独重试 Gitee 同步不会重新发布 GitHub。

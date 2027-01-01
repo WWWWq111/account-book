@@ -1,6 +1,6 @@
 # 隐私说明
 
-最后更新：2027-01-01｜适用版本：v6.2.1
+最后更新：2027-01-01｜适用版本：v1.0.0
 
 记账本（AccountBook）是一个本地优先的 Android 记账应用。本说明介绍应用如何处理你的信息。
 
@@ -16,7 +16,7 @@
 
 ## 联网功能
 
-- **检查更新**：应用启动后及手动检查时，会请求 Gitee 上托管的 `update/version.json` 与 `update/history.json`；发现新版本后，从对应的 Gitee Release 地址下载 APK，并交给系统安装器安装。
+- **检查更新**：应用启动后及手动检查时，会请求 GitHub 仓库托管的 `update/version.json` 与 `update/history.json`；发现新版本后，从对应的 GitHub Release 地址下载 APK，并交给系统安装器安装。
 - **DeepSeek 余额查询（可选，默认关闭）**：只有你在设置中填写 API Key 并启用后，应用才会使用该 Key 向 `api.deepseek.com` 请求账户余额信息；请求不包含你的账目数据。
 
 除上述请求外，应用不会上传账目或其他个人数据。
