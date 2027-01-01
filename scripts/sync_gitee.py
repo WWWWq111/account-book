@@ -89,7 +89,7 @@ def put_remote_file(token: str, path: str, sha: str, text: str, message: str) ->
         "sha": sha,
         "message": message,
         "branch": GITEE_BRANCH,
-    })
+    }, timeout=180)
     if not isinstance(payload, dict) or not isinstance(payload.get("sha"), str):
         raise ReleaseError(f"Gitee 更新 {path} 未返回新的文件 sha，请登录 Gitee 核对远端状态")
 
