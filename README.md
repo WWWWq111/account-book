@@ -4,7 +4,7 @@
 
 个人日常记账 Android 应用。本地优先：数据全部保存在应用私有目录，不依赖服务器与登录，支持离线记账与 JSON 备份与恢复。
 
-项目已在 GitHub 开源：[your-github-username/account-book](https://github.com/your-github-username/account-book)。构建与贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，问题反馈请使用 [GitHub Issues](https://github.com/your-github-username/account-book/issues)。
+项目已在 GitHub 开源：[WWWWq111/account-book](https://github.com/WWWWq111/account-book)。构建与贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，问题反馈请使用 [GitHub Issues](https://github.com/WWWWq111/account-book/issues)。
 
 ## 技术栈
 

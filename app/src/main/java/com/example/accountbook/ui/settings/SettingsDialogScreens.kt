@@ -85,8 +85,8 @@ import java.time.YearMonth
  * 「使用指南」入口，见 `ui/AGENTS.md`；凭空造一份指南正文违反「不得新增未经验证的内容」）。
  */
 
-/** 公开仓库地址；发布前请把占位用户名替换为实际的 GitHub 用户名。 */
-private const val PROJECT_URL = "https://github.com/your-github-username/account-book"
+/** 公开仓库地址。 */
+private const val PROJECT_URL = "https://github.com/WWWWq111/account-book"
 private const val ISSUES_URL = "$PROJECT_URL/issues"
 
 @Composable
@@ -298,4 +298,3 @@ internal fun AboutAppDialog(onDismiss: () -> Unit, onClearAll: () -> Unit) {
         }
     )
 }
-
