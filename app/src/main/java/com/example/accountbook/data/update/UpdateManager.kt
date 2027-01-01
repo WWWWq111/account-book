@@ -4,12 +4,15 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.example.accountbook.data.preferences.UpdateCheckPreferences
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.io.IOException
 
 /**
- * 更新流程编排：检查（含每日频率限制）→ 下载（多源回退 + SHA-256 校验）→ 安装引导（含签名校验）。
+ * 更新流程编排：检查（含每日频率限制）→ 下载（多源回退、有限重试、强制完整性校验 + 签名校验）→ 安装引导。
  * 失败策略：启动静默检查失败不打扰用户；手动检查失败由设置页提示。
  */
 class UpdateManager(
@@ -43,23 +46,39 @@ class UpdateManager(
     /** 串行化下载：启动弹窗与设置页弹窗可能并发触发，避免并发写同一 APK 文件 */
     private val downloadMutex = Mutex()
 
-    /** 下载 APK 到应用私有目录并校验 SHA-256，多源失败时抛最后一次异常 */
+    /** 下载 APK 到应用私有目录并校验 SHA-256；每个源对临时故障最多尝试两次，多源均失败时抛最后一次异常 */
     suspend fun download(info: UpdateInfo, onProgress: (DownloadProgress) -> Unit): File = downloadMutex.withLock {
+        // 下载入口再校验一次，防止绕过检查器直接传入缺哈希/大小的新版本元数据。
+        info.downloadIntegrityError()?.let { error(it) }
+        val expectedSha256 = info.sha256 ?: error("更新信息不完整（缺少有效的 SHA-256 校验值），请稍后重试")
+        val expectedSize = info.size ?: error("更新信息不完整（缺少有效的安装包大小），请稍后重试")
         val target = File(appContext.filesDir, "update/update.apk")
         var lastError: Exception? = null
         for (url in info.urls) {
-            try {
-                UpdateDownloader.download(url, target, expectedSize = info.size, onProgress)
-                info.sha256?.let { expected ->
+            for (attempt in 1..DOWNLOAD_ATTEMPTS_PER_URL) {
+                onProgress(DownloadProgress(fraction = 0f, bytesPerSecond = null))
+                try {
+                    UpdateDownloader.download(url, target, expectedSize = expectedSize, onProgress)
                     val actual = UpdateDownloader.sha256Hex(target)
-                    if (!actual.equals(expected, ignoreCase = true)) {
+                    if (!actual.equals(expectedSha256, ignoreCase = true)) {
                         error("安装包校验失败（sha256 不一致）")
                     }
+                    return@withLock target
+                } catch (e: CancellationException) {
+                    target.delete()
+                    throw e
+                } catch (e: IOException) {
+                    lastError = e
+                    target.delete()
+                    if (attempt < DOWNLOAD_ATTEMPTS_PER_URL) {
+                        delay(DOWNLOAD_RETRY_DELAY_MS)
+                    }
+                } catch (e: Exception) {
+                    // 校验不一致、HTTP 非临时错误、磁盘错误等：不重试同一源，直接换下一个源。
+                    lastError = e
+                    target.delete()
+                    break
                 }
-                return@withLock target
-            } catch (e: Exception) {
-                lastError = e
-                target.delete()
             }
         }
         throw lastError ?: error("下载失败")
@@ -110,6 +129,10 @@ class UpdateManager(
     suspend fun fetchHistory(): List<UpdateHistoryEntry>? = historyFetcher.fetch()
 
     companion object {
+        /** 同一个下载源最多尝试的次数（含首次）与重试前等待，避免网络故障时无限重试。 */
+        private const val DOWNLOAD_ATTEMPTS_PER_URL = 2
+        private const val DOWNLOAD_RETRY_DELAY_MS = 750L
+
         /** version.json 检查源：GitHub raw 为主，Gitee raw 备用（国内网络下可自动回退） */
         val DEFAULT_JSON_URLS = listOf(
             "https://raw.githubusercontent.com/WWWWq111/account-book/main/update/version.json",

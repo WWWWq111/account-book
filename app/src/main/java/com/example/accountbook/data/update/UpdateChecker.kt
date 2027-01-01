@@ -1,6 +1,9 @@
 package com.example.accountbook.data.update
 
 import android.util.Log
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
@@ -39,7 +42,13 @@ private fun isSameLocalDate(aMillis: Long, bMillis: Long): Boolean {
 private const val CONNECT_TIMEOUT_MS = 10_000
 private const val TAG = "UpdateChecker"
 
-/** 拉取远端 version.json 并对比本地版本号；多镜像源按序尝试 */
+private sealed interface SourceCheckResult {
+    data class Reachable(val info: UpdateInfo) : SourceCheckResult
+    data object Incomplete : SourceCheckResult
+    data object Unreachable : SourceCheckResult
+}
+
+/** 并发拉取各镜像的 version.json，取可达且元数据完整的新版本中 versionCode 最高者 */
 class UpdateChecker(
     private val jsonUrls: List<String>,
     private val localVersionCode: Int
@@ -49,22 +58,44 @@ class UpdateChecker(
      * 会被 Android 强制抛 NetworkOnMainThreadException。
      */
     suspend fun check(): UpdateCheckResult = withContext(Dispatchers.IO) {
-        for (url in jsonUrls) {
-            try {
-                val info = UpdateInfo.fromJson(fetch(url))
-                val result = if (info.isNewerThan(localVersionCode)) {
-                    UpdateCheckResult.Available(info)
-                } else {
-                    UpdateCheckResult.NoUpdate
-                }
-                Log.d(TAG, "检查完成（源 $url）：$result")
-                return@withContext result
-            } catch (e: Exception) {
-                // 当前源失败，打日志后尝试下一个镜像源
-                Log.w(TAG, "镜像源请求失败：$url", e)
-            }
+        // 各镜像独立检查：一个源暂时落后或不可达时，仍能拿到另一个源的新版本。
+        // 并发请求让最坏等待时间接近单个源的超时，而不是所有源超时之和。
+        val results = coroutineScope {
+            jsonUrls.map { url -> async { checkSource(url) } }.awaitAll()
         }
-        UpdateCheckResult.Failed("无法获取版本信息")
+        val newest = results
+            .filterIsInstance<SourceCheckResult.Reachable>()
+            .map { it.info }
+            .filter { it.isNewerThan(localVersionCode) }
+            .maxByOrNull { it.versionCode }
+        when {
+            newest != null -> UpdateCheckResult.Available(newest)
+            // 不能用另一个源的旧结果把「发现了新版本但校验信息不完整」伪装成已是最新。
+            results.any { it is SourceCheckResult.Incomplete } ->
+                UpdateCheckResult.Failed("更新信息不完整，请稍后重试")
+            results.any { it is SourceCheckResult.Reachable } -> UpdateCheckResult.NoUpdate
+            else -> UpdateCheckResult.Failed("无法获取版本信息")
+        }
+    }
+
+    private fun checkSource(url: String): SourceCheckResult = try {
+        val info = UpdateInfo.fromJson(fetch(url))
+        if (info.isNewerThan(localVersionCode)) {
+            val integrityError = info.downloadIntegrityError()
+            if (integrityError != null) {
+                Log.w(TAG, "镜像源更新信息不可用（$url）：$integrityError")
+                SourceCheckResult.Incomplete
+            } else {
+                Log.d(TAG, "检查完成（源 $url）：发现版本 ${info.versionCode}")
+                SourceCheckResult.Reachable(info)
+            }
+        } else {
+            Log.d(TAG, "检查完成（源 $url）：未发现新版本")
+            SourceCheckResult.Reachable(info)
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "镜像源请求失败：$url", e)
+        SourceCheckResult.Unreachable
     }
 
     /** 单源拉取文本，失败抛异常 */

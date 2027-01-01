@@ -3,6 +3,7 @@ package com.example.accountbook.data.update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -56,7 +57,14 @@ object UpdateDownloader {
             connection.connectTimeout = 15_000
             connection.readTimeout = 15_000
             try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) error("HTTP ${connection.responseCode}")
+                val responseCode = connection.responseCode
+                if (responseCode != HttpURLConnection.HTTP_OK) {
+                    // 408/429/5xx 可能是临时故障，由调用方做有限重试；其余状态直接换源。
+                    if (responseCode == 408 || responseCode == 429 || responseCode in 500..599) {
+                        throw IOException("HTTP $responseCode")
+                    }
+                    error("HTTP $responseCode")
+                }
                 val total = connection.contentLengthLong
                 if (total > MAX_APK_BYTES) error("安装包过大")
                 if (expectedSize != null && total > 0 && total != expectedSize) error("下载大小与版本信息不一致")

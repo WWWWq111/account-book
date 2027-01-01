@@ -19,6 +19,18 @@ data class UpdateInfo(
 ) {
     fun isNewerThan(localVersionCode: Int): Boolean = versionCode > localVersionCode
 
+    /** 返回缺失或不合法的下载完整性信息；官方发布脚本会同时写入 sha256 与 size。 */
+    fun downloadIntegrityError(): String? {
+        val digest = sha256
+        if (digest == null || digest.length != 64 || !digest.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+            return "更新信息不完整（缺少有效的 SHA-256 校验值），请稍后重试"
+        }
+        if (size == null || size <= 0L) {
+            return "更新信息不完整（缺少有效的安装包大小），请稍后重试"
+        }
+        return null
+    }
+
     companion object {
         /** 解析 version.json；字段缺失或非法时抛异常，由调用方统一兜底为“检查失败” */
         fun fromJson(json: String): UpdateInfo {
@@ -32,7 +44,7 @@ data class UpdateInfo(
                 versionCode = obj.getInt("versionCode"),
                 versionName = obj.getString("versionName"),
                 urls = urls,
-                sha256 = obj.optString("sha256").takeIf { it.isNotBlank() },
+                sha256 = obj.optString("sha256").trim().takeIf { it.isNotBlank() },
                 size = obj.optLong("size").takeIf { it > 0L },
                 changelog = obj.optString("changelog", ""),
                 force = obj.optBoolean("force", false)
