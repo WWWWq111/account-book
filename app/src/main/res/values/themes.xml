@@ -1,0 +1,4 @@
+<resources>
+    <!-- 主题由 Compose 统一管理，这里只需提供无 ActionBar 的启动主题 -->
+    <style name="Theme.AccountBook" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

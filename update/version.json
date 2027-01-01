@@ -1,0 +1,11 @@
+{
+  "versionCode": 61,
+  "versionName": "6.2.1",
+  "urls": [
+    "https://gitee.com/Qinwwww453/account-book/releases/download/v6.2.1/account-book-v6.2.1.apk"
+  ],
+  "sha256": "e85f7f80c0c485382d73b9ec326e27e2ab9fbe14029fdc455a229e0c51ee340d",
+  "size": 2273063,
+  "changelog": "本次修复两处问题：\n1. 待确认账单会显示来源应用图标，一眼看出是哪款 App 的账单\n2. 修复账单页连点同一分类后列表变空的问题",
+  "force": false
+}

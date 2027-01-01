@@ -1,0 +1,42 @@
+package com.example.accountbook.data.update
+
+import org.json.JSONObject
+
+/** 远端版本信息（对应 update/version.json） */
+data class UpdateInfo(
+    val versionCode: Int,
+    val versionName: String,
+    /** 下载直链，多源按序回退（主源 Gitee，可扩展镜像） */
+    val urls: List<String>,
+    /** 下载完整性校验 SHA-256（可选，缺省则跳过） */
+    val sha256: String?,
+    /** APK 大小（字节，可选） */
+    val size: Long?,
+    /** 更新说明 */
+    val changelog: String,
+    /** 强制更新：true 时对话框不可取消 */
+    val force: Boolean
+) {
+    fun isNewerThan(localVersionCode: Int): Boolean = versionCode > localVersionCode
+
+    companion object {
+        /** 解析 version.json；字段缺失或非法时抛异常，由调用方统一兜底为“检查失败” */
+        fun fromJson(json: String): UpdateInfo {
+            val obj = JSONObject(json)
+            val urls = obj.optJSONArray("urls")
+                ?.let { array -> (0 until array.length()).map { array.getString(it) } }
+                ?: obj.optString("url").takeIf { it.isNotBlank() }?.let(::listOf)
+                ?: error("缺少下载地址 urls/url")
+            if (urls.isEmpty()) error("下载地址为空")
+            return UpdateInfo(
+                versionCode = obj.getInt("versionCode"),
+                versionName = obj.getString("versionName"),
+                urls = urls,
+                sha256 = obj.optString("sha256").takeIf { it.isNotBlank() },
+                size = obj.optLong("size").takeIf { it > 0L },
+                changelog = obj.optString("changelog", ""),
+                force = obj.optBoolean("force", false)
+            )
+        }
+    }
+}
