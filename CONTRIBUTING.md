@@ -62,12 +62,13 @@
    ```
 
    Windows PowerShell 可直接运行 `python scripts\release.py 1.0.1 "面向用户的更新说明" --dry-run`。
-3. 去掉 `--dry-run` 正式执行。脚本会递增 Android `versionCode`（永不回退或复用）、同步 `README.md` 当前版本、构建并校验正式签名的 APK、更新 `update/version.json` 与 `update/history.json`、创建带说明和 APK 附件的 GitHub Release、推送 `main` 与标签，最后把兼容更新元数据同步到 Gitee `master`。
+3. 去掉 `--dry-run` 正式执行。脚本会递增 Android `versionCode`（永不回退或复用）、同步 `README.md` 当前版本、构建并校验正式签名的 APK、更新 `update/version.json` 与 `update/history.json`、创建带说明和 APK 附件的 GitHub Release、上传同一 APK 到 Gitee 国内镜像 Release、推送 `main` 与标签，最后把兼容更新元数据同步到 Gitee `master`。更新元数据的下载顺序是 Gitee 镜像优先、GitHub 备用，两个地址对应同一 APK，下载后仍校验大小与 SHA-256。
 4. 首个 GitHub 版本从展示版本 `1.0.0` 重新开始，但 `versionCode` 接着既有正式版递增为 `62`，确保已安装旧版的用户能正常收到升级。以后每个新版本号由脚本按 `max(已有 versionCode) + 1` 计算。
 
 所需凭据（都不入库）：
 
 - Git 推送 GitHub `main` 与标签的凭据（本机 Git 凭据管理器或 SSH key）。
 - GitHub API 令牌：环境变量 `GH_TOKEN` / `GITHUB_TOKEN`，或仓库根目录的 `.github_token`，需有仓库 Contents 写权限（创建 Release 与上传附件）。
-- Gitee 令牌：环境变量 `GITEE_TOKEN` 或 `.gitee_token`，用于把新版本更新元数据同步到 Gitee `master`，让仍检查 Gitee 的旧客户端也能升级到指向 GitHub 的 APK。该步骤只写 Gitee 的 `update/history.json` 与 `update/version.json`，不改源码。
-- 若 GitHub 已公开而后续步骤中断，按脚本提示运行 `git push origin refs/heads/main` 和 `python scripts/sync_gitee.py` 补齐；单独重试 Gitee 同步不会重新发布 GitHub。
+- Gitee 令牌：环境变量 `GITEE_TOKEN` 或 `.gitee_token`，用于上传 Gitee 国内镜像 APK，并把新版本更新元数据同步到 Gitee `master`。旧客户端仍从 Gitee 检查更新；新客户端也能在 GitHub raw 不可达时回退到 Gitee raw。此流程只写镜像 Release、更新元数据，不改 Gitee 源码。
+- Gitee 镜像使用独立标签 `gh-vX.Y.Z`（附件仍是 `account-book-vX.Y.Z.apk`），避免与旧仓库已有的 `vX.Y.Z` 标签冲突。`python scripts/gitee_mirror.py X.Y.Z` 可单独补传；重复运行先核对已有 Release/附件并下载校验哈希，不重复上传，也不会发布 GitHub。
+- 若 GitHub 已公开而后续步骤中断，按脚本提示依次运行 `python scripts/gitee_mirror.py X.Y.Z`、`git push origin refs/heads/main` 和 `python scripts/sync_gitee.py` 补齐；前两步可重复运行，不会重新发布 GitHub。

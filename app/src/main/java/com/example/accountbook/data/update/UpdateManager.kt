@@ -110,14 +110,16 @@ class UpdateManager(
     suspend fun fetchHistory(): List<UpdateHistoryEntry>? = historyFetcher.fetch()
 
     companion object {
-        /** version.json 多镜像源：主源 GitHub raw，后续可追加镜像 */
+        /** version.json 检查源：GitHub raw 为主，Gitee raw 备用（国内网络下可自动回退） */
         val DEFAULT_JSON_URLS = listOf(
-            "https://raw.githubusercontent.com/WWWWq111/account-book/main/update/version.json"
+            "https://raw.githubusercontent.com/WWWWq111/account-book/main/update/version.json",
+            "https://gitee.com/Qinwwww453/account-book/raw/master/update/version.json"
         )
 
-        /** 更新历史源（与 version.json 同目录，发版时由 release.py 追加当前版本） */
+        /** 更新历史源（与 version.json 同目录，按相同顺序回退） */
         val DEFAULT_HISTORY_URLS = listOf(
-            "https://raw.githubusercontent.com/WWWWq111/account-book/main/update/history.json"
+            "https://raw.githubusercontent.com/WWWWq111/account-book/main/update/history.json",
+            "https://gitee.com/Qinwwww453/account-book/raw/master/update/history.json"
         )
     }
 }

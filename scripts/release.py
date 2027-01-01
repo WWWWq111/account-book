@@ -2,8 +2,9 @@
 """account-book 正式版发布脚本（GitHub Releases）。
 
 在本地干净的主分支上：递增 Android versionCode（版本展示名按语义版本）、构建并校验
-专用发布签名的 APK、提交版本与更新元数据、创建 GitHub Release 并上传 APK、推送 main，
-最后把兼容元数据同步到 Gitee master。CI 只构建 Debug，不负责正式发布。
+专用发布签名的 APK、提交版本与更新元数据、创建 GitHub Release 并上传 APK、上传同一 APK
+到 Gitee 国内镜像 Release、推送 main，最后把兼容元数据同步到 Gitee master。
+CI 只构建 Debug，不负责正式发布。
 
 用法：python scripts/release.py X.Y.Z "面向用户的更新说明" [--dry-run]
 """
@@ -28,6 +29,7 @@ from release_common import (HISTORY_FILE, ROOT, VERSION_FILE, ReleaseError, load
                             parse_version, upsert_history, validate_history_document,
                             write_json)
 from sync_gitee import find_gitee_token, sync_gitee
+from gitee_mirror import ensure_gitee_mirror, mirror_url
 
 GITHUB_OWNER = "WWWWq111"
 GITHUB_REPO = "account-book"
@@ -385,10 +387,11 @@ def rollback_unpublished(head_before: str, tag: str, backup: Dict[Path, bytes],
         print("本次发布已回滚：本地未保留发布提交/标签，未留下远端 Release。", flush=True)
 
 
-def print_recovery_after_publish() -> None:
-    print("GitHub Release 已公开；不再自动回滚。请在当前仓库按顺序补完：", file=sys.stderr)
-    print("  1. git push origin refs/heads/main", file=sys.stderr)
-    print("  2. python scripts/sync_gitee.py", file=sys.stderr)
+def print_recovery_after_publish(version: str) -> None:
+    print("GitHub Release 已公开；不再自动回滚。请在当前仓库按顺序补完（前两步可重复运行，已完成的会校验后跳过）：", file=sys.stderr)
+    print(f"  1. python scripts/gitee_mirror.py {version}", file=sys.stderr)
+    print("  2. git push origin refs/heads/main", file=sys.stderr)
+    print("  3. python scripts/sync_gitee.py", file=sys.stderr)
 
 
 def run_release(version: str, notes: str, dry_run: bool) -> int:
@@ -425,7 +428,10 @@ def run_release(version: str, notes: str, dry_run: bool) -> int:
         version_data = {
             "versionCode": code,
             "versionName": version,
-            "urls": [f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/download/{tag}/account-book-v{version}.apk"],
+            "urls": [
+                mirror_url(version),
+                f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/download/{tag}/account-book-v{version}.apk",
+            ],
             "sha256": sha256,
             "size": size,
             "changelog": notes,
@@ -481,10 +487,12 @@ def run_release(version: str, notes: str, dry_run: bool) -> int:
             raise ReleaseError("GitHub Release 未成功转为公开状态")
         published = True
         print(f"GitHub Release 已公开：{published_release.get('html_url', tag)}", flush=True)
+        ensure_gitee_mirror(version, notes, artifact, sha256, size, gitee_token)
+        print("Gitee 国内镜像已上传并校验，元数据的下载顺序为国内镜像优先、GitHub 备用。", flush=True)
         git("push", "origin", f"refs/heads/{GITHUB_BRANCH}")
         print("GitHub main 已更新，应用内检查更新开始生效。", flush=True)
         sync_gitee(version_data, history_data, gitee_token)
-        print(f"发布完成：{tag}。Gitee 兼容元数据已同步。", flush=True)
+        print(f"发布完成：{tag}。Gitee 国内镜像与兼容元数据均已同步。", flush=True)
         return 0
     except BaseException as exc:
         if not published:
@@ -507,7 +515,7 @@ def run_release(version: str, notes: str, dry_run: bool) -> int:
             print(f"警告：{exc}", file=sys.stderr)
         elif isinstance(exc, KeyboardInterrupt):
             print("警告：发布已公开后操作被中断。", file=sys.stderr)
-        print_recovery_after_publish()
+        print_recovery_after_publish(version)
         return 1
     finally:
         if dry_run:

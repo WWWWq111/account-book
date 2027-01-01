@@ -6,7 +6,7 @@ import org.json.JSONObject
 data class UpdateInfo(
     val versionCode: Int,
     val versionName: String,
-    /** 下载直链，多源按序回退（主源 GitHub Releases，可扩展镜像） */
+    /** 下载直链，按序回退（国内 Gitee 镜像优先，GitHub Releases 备用） */
     val urls: List<String>,
     /** 下载完整性校验 SHA-256（可选，缺省则跳过） */
     val sha256: String?,
