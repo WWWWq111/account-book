@@ -2,6 +2,12 @@
   "app": "AccountBook",
   "history": [
     {
+      "versionName": "1.0.1",
+      "versionCode": 63,
+      "date": "2027-01-01",
+      "changelog": "国内网络下应用内检查更新新增 Gitee 备用源；APK 下载优先使用 Gitee 国内镜像，并保留 GitHub 备用。"
+    },
+    {
       "versionName": "1.0.0",
       "versionCode": 62,
       "date": "2027-01-01",

@@ -22,8 +22,8 @@ android {
         applicationId = "com.example.accountbook"
         minSdk = 26
         targetSdk = 35
-        versionCode = 62
-        versionName = "1.0.0"
+        versionCode = 63
+        versionName = "1.0.1"
         // 通知诊断入口（2026-10-06）：**只在测试版启用**；正式版不带这个排查入口
         buildConfigField("boolean", "NOTIFICATION_DIAGNOSTICS", "false")
     }

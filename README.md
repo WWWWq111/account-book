@@ -67,7 +67,7 @@ app/src/main/java/com/example/accountbook/
 
 ## 版本信息
 
-- 当前版本：v1.0.0（versionCode 62）
+- 当前版本：v1.0.1（versionCode 63）
 - 数据库版本：26（schema 已导出至 `app/schemas`）
 - Gradle Wrapper：8.9
 - AGP：8.7.3，Kotlin：2.0.21，KSP：2.0.21-1.0.27
